@@ -21,7 +21,8 @@ public class SummariesRequestDTO {
     )
     private String summaryType;
 
-    @NotBlank(message = "El contenido es obligatorio")
+    @Schema(description = "Texto manual. Si se omite al crear, se solicita generación con IA.")
+    @NotBlank(message = "El contenido es obligatorio", groups = RecordUpdate.class)
     private String content;
 
     public Long getDocumentId() {

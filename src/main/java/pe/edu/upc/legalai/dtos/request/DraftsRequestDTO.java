@@ -22,7 +22,19 @@ public class DraftsRequestDTO {
 
     private String prompt;
 
-    @NotBlank(message = "El contenido es obligatorio")
+    @Size(max = 100, message = "El tipo de escrito no debe superar los 100 caracteres")
+    private String draftType;
+
+    public String getDraftType() {
+        return draftType;
+    }
+
+    public void setDraftType(String draftType) {
+        this.draftType = draftType;
+    }
+
+    @Schema(description = "Texto manual. Si se omite al crear, se solicita generación con IA.")
+    @NotBlank(message = "El contenido es obligatorio", groups = RecordUpdate.class)
     private String content;
 
     @NotBlank(message = "El estado es obligatorio")

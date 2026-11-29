@@ -8,6 +8,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import pe.edu.upc.legalai.exceptions.ErrorResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.groups.Default;
+import org.springframework.validation.annotation.Validated;
+import pe.edu.upc.legalai.dtos.request.RecordUpdate;
+import pe.edu.upc.legalai.servicesimplements.LegalRecordGenerationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -40,17 +44,21 @@ import java.util.List;
 public class DraftsController {
 
     private final IDraftsService draftsService;
+    private final LegalRecordGenerationService generation;
 
-    public DraftsController(IDraftsService draftsService) {
+    public DraftsController(IDraftsService draftsService, LegalRecordGenerationService generation) {
         this.draftsService = draftsService;
+        this.generation = generation;
     }
 
-    @Operation(summary = "Registrar borrador")
+    @Operation(summary = "Registrar o generar un borrador",
+            description = "Para generar con IA, omite content y envía draftType y prompt.")
     @ApiResponse(responseCode = "201", description = "Borrador creado")
     @PostMapping
     public ResponseEntity<DraftsResponseDTO> registrar(
             @Valid @RequestBody DraftsRequestDTO request
     ) {
+        generation.complete(request);
         DraftsResponseDTO response = draftsService.registrar(request);
 
         return ResponseEntity
@@ -112,7 +120,7 @@ public class DraftsController {
     @PutMapping("/{id}")
     public ResponseEntity<DraftsResponseDTO> actualizar(
             @PathVariable Long id,
-            @Valid @RequestBody DraftsRequestDTO request
+            @Validated({Default.class, RecordUpdate.class}) @RequestBody DraftsRequestDTO request
     ) {
         return ResponseEntity.ok(
                 draftsService.actualizar(id, request)
