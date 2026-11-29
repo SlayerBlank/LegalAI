@@ -44,13 +44,13 @@ public interface ISummariesRepository
             LEFT JOIN e.owner eo
             LEFT JOIN de.owner deo
             WHERE s.generatedBy.userId = :userId
-              AND (e.caseId = :caseId OR de.caseId = :caseId)
+              AND coalesce(e.caseId, de.caseId) = coalesce(:caseId, e.caseId, de.caseId)
               AND (e IS NULL OR eo.userId = :userId)
               AND (doc IS NULL OR deo.userId = :userId)
               AND (e IS NULL OR doc IS NULL OR e.caseId = de.caseId)
-              AND s.summaryType = :summaryType
-              AND s.createdAt >= :createdFrom
-              AND s.createdAt < :createdToExclusive
+              AND s.summaryType = coalesce(:summaryType, s.summaryType)
+              AND s.createdAt >= coalesce(:createdFrom, s.createdAt)
+              AND (:hasEnd = false OR s.createdAt < coalesce(:createdToExclusive, s.createdAt))
             ORDER BY s.createdAt DESC, s.summaryId DESC
             """)
     List<SummariesConsultaResponseDTO> consultarPorExpedienteTipoYFecha(
@@ -58,6 +58,7 @@ public interface ISummariesRepository
             @Param("caseId") Long caseId,
             @Param("summaryType") String summaryType,
             @Param("createdFrom") LocalDateTime createdFrom,
-            @Param("createdToExclusive") LocalDateTime createdToExclusive
+            @Param("createdToExclusive") LocalDateTime createdToExclusive,
+            @Param("hasEnd") boolean hasEnd
     );
 }
