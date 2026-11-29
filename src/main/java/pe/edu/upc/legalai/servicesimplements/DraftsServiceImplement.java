@@ -140,43 +140,27 @@ public class DraftsServiceImplement implements IDraftsService {
     ) {
         Usuario usuario = usuarioService.obtenerUsuarioAutenticado();
 
-        if (caseId == null || caseId <= 0) {
-            throw new BadRequestException(
-                    "El ID del expediente debe ser positivo"
-            );
+        if (caseId != null) {
+            if (caseId <= 0) throw new BadRequestException("El ID del expediente debe ser positivo");
+            obtenerExpedientePropio(caseId, usuario.getUserId());
         }
 
-        if (status == null || status.isBlank()) {
-            throw new BadRequestException(
-                    "El estado es obligatorio"
-            );
+        if (updatedFrom != null && updatedTo != null && updatedFrom.isAfter(updatedTo)) {
+            throw new BadRequestException("La fecha inicial no puede ser posterior a la fecha final");
         }
 
-        if (updatedFrom == null || updatedTo == null) {
-            throw new BadRequestException(
-                    "Las fechas inicial y final son obligatorias"
-            );
-        }
-
-        if (updatedFrom.isAfter(updatedTo)) {
-            throw new BadRequestException(
-                    "La fecha inicial no puede ser posterior a la fecha final"
-            );
-        }
-
-        obtenerExpedientePropio(caseId, usuario.getUserId());
-
-        LocalDateTime fechaInicial = updatedFrom.atStartOfDay();
-        LocalDateTime fechaFinalExclusiva = updatedTo
-                .plusDays(1)
-                .atStartOfDay();
+        LocalDateTime fechaInicial = updatedFrom == null ? null : updatedFrom.atStartOfDay();
+        LocalDateTime fechaFinalExclusiva = updatedTo == null || updatedTo.equals(LocalDate.MAX)
+                ? null : updatedTo.plusDays(1).atStartOfDay();
+        String classification = status == null || status.isBlank() ? null : status;
 
         return draftsRepository.consultarPorExpedienteEstadoYFecha(
                 usuario.getUserId(),
                 caseId,
-                status,
+                classification,
                 fechaInicial,
-                fechaFinalExclusiva
+                fechaFinalExclusiva,
+                fechaFinalExclusiva != null
         );
     }
 

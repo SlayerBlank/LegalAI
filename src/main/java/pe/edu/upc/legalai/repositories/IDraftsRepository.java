@@ -42,10 +42,10 @@ public interface IDraftsRepository extends JpaRepository<Drafts, Long> {
             JOIN d.expediente e
             WHERE d.createdBy.userId = :userId
               AND e.owner.userId = :userId
-              AND e.caseId = :caseId
-              AND d.status = :status
-              AND d.updatedAt >= :updatedFrom
-              AND d.updatedAt < :updatedToExclusive
+              AND e.caseId = coalesce(:caseId, e.caseId)
+              AND d.status = coalesce(:status, d.status)
+              AND d.updatedAt >= coalesce(:updatedFrom, d.updatedAt)
+              AND (:hasEnd = false OR d.updatedAt < coalesce(:updatedToExclusive, d.updatedAt))
             ORDER BY d.updatedAt DESC, d.draftId DESC
             """)
     List<DraftsConsultaResponseDTO> consultarPorExpedienteEstadoYFecha(
@@ -53,6 +53,7 @@ public interface IDraftsRepository extends JpaRepository<Drafts, Long> {
             @Param("caseId") Long caseId,
             @Param("status") String status,
             @Param("updatedFrom") LocalDateTime updatedFrom,
-            @Param("updatedToExclusive") LocalDateTime updatedToExclusive
+            @Param("updatedToExclusive") LocalDateTime updatedToExclusive,
+            @Param("hasEnd") boolean hasEnd
     );
 }

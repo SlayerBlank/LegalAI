@@ -156,50 +156,28 @@ public class SummariesServiceImplement implements ISummariesService {
     ) {
         Usuario usuario = usuarioService.obtenerUsuarioAutenticado();
 
-        if (caseId == null || caseId <= 0) {
-            throw new BadRequestException(
-                    "El ID del expediente debe ser positivo"
-            );
+        if (caseId != null) {
+            if (caseId <= 0) throw new BadRequestException("El ID del expediente debe ser positivo");
+            expedienteRepository.findByCaseIdAndOwnerUserId(caseId, usuario.getUserId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Expediente no encontrado"));
         }
 
-        if (summaryType == null || summaryType.isBlank()) {
-            throw new BadRequestException(
-                    "El tipo de resumen es obligatorio"
-            );
+        if (createdFrom != null && createdTo != null && createdFrom.isAfter(createdTo)) {
+            throw new BadRequestException("La fecha inicial no puede ser posterior a la fecha final");
         }
 
-        if (createdFrom == null || createdTo == null) {
-            throw new BadRequestException(
-                    "Las fechas inicial y final son obligatorias"
-            );
-        }
-
-        if (createdFrom.isAfter(createdTo)) {
-            throw new BadRequestException(
-                    "La fecha inicial no puede ser posterior a la fecha final"
-            );
-        }
-
-        expedienteRepository
-                .findByCaseIdAndOwnerUserId(
-                        caseId,
-                        usuario.getUserId()
-                )
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Expediente no encontrado"
-                ));
-
-        LocalDateTime fechaInicial = createdFrom.atStartOfDay();
-        LocalDateTime fechaFinalExclusiva = createdTo
-                .plusDays(1)
-                .atStartOfDay();
+        LocalDateTime fechaInicial = createdFrom == null ? null : createdFrom.atStartOfDay();
+        LocalDateTime fechaFinalExclusiva = createdTo == null || createdTo.equals(LocalDate.MAX)
+                ? null : createdTo.plusDays(1).atStartOfDay();
+        String classification = summaryType == null || summaryType.isBlank() ? null : summaryType;
 
         return summariesRepository.consultarPorExpedienteTipoYFecha(
                 usuario.getUserId(),
                 caseId,
-                summaryType,
+                classification,
                 fechaInicial,
-                fechaFinalExclusiva
+                fechaFinalExclusiva,
+                fechaFinalExclusiva != null
         );
     }
 
