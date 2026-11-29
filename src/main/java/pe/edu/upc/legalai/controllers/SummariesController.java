@@ -1,6 +1,11 @@
 package pe.edu.upc.legalai.controllers;
 
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
+import jakarta.validation.groups.Default;
+import org.springframework.validation.annotation.Validated;
+import pe.edu.upc.legalai.dtos.request.RecordUpdate;
+import pe.edu.upc.legalai.servicesimplements.LegalRecordGenerationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,15 +32,20 @@ import java.util.List;
 public class SummariesController {
 
     private final ISummariesService summariesService;
+    private final LegalRecordGenerationService generation;
 
-    public SummariesController(ISummariesService summariesService) {
+    public SummariesController(ISummariesService summariesService, LegalRecordGenerationService generation) {
         this.summariesService = summariesService;
+        this.generation = generation;
     }
 
+    @Operation(summary = "Registrar o generar un resumen",
+            description = "Para generar con IA, omite content y envía un expediente o un documento con texto extraído.")
     @PostMapping
     public ResponseEntity<SummariesResponseDTO> registrar(
             @Valid @RequestBody SummariesRequestDTO request
     ) {
+        generation.complete(request);
         SummariesResponseDTO response = summariesService.registrar(request);
 
         return ResponseEntity
@@ -89,7 +99,7 @@ public class SummariesController {
     @PutMapping("/{id}")
     public ResponseEntity<SummariesResponseDTO> actualizar(
             @PathVariable Long id,
-            @Valid @RequestBody SummariesRequestDTO request
+            @Validated({Default.class, RecordUpdate.class}) @RequestBody SummariesRequestDTO request
     ) {
         return ResponseEntity.ok(
                 summariesService.actualizar(id, request)
