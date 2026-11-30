@@ -25,4 +25,9 @@ public interface IRolRepository extends JpaRepository<Rol, Long> {
     @Query(value = "INSERT INTO roles (name, description) VALUES ('USER', 'Usuario regular') ON CONFLICT (name) DO NOTHING",
             nativeQuery = true)
     void crearRolUsuarioSiNoExiste();
+
+    @Modifying
+    @Query(value = "INSERT INTO roles (name, description) VALUES ('ADMIN', 'Administrador del sistema') ON CONFLICT (name) DO NOTHING",
+            nativeQuery = true)
+    void crearRolAdminSiNoExiste();
 }

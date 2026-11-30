@@ -88,6 +88,58 @@ Validación local: `./mvnw verify` (Windows: `.\mvnw.cmd verify`).
 `CorsSecurityTest` prueba la cadena real de seguridad con endpoints de prueba y servicios
 simulados; no sustituye la comprobación funcional en producción con una cuenta válida.
 
+## Checklist de despliegue (Railway)
+
+### 1. Base de datos PostgreSQL con pgvector
+La búsqueda semántica, el chat con IA y las fuentes requieren la extensión `vector`.
+Usar una base que la soporte (por ejemplo, la plantilla pgvector de Railway).
+
+### 2. Migraciones
+Hibernate (`ddl-auto=update`) crea tablas y columnas, pero **no** actualiza restricciones
+ni crea la extensión `vector`. Ejecutar en orden los scripts de `database/migrations/`,
+una sola vez por base:
+
+| Orden | Script | Qué hace |
+|---|---|---|
+| 1 | `20260929_drop_legacy_documents_processed.sql` | Elimina la columna antigua de documentos procesados |
+| 2 | `20260930_document_text_processing.sql` | Texto extraído y restricción de `processing_status` (UPLOADED, PROCESSING, PROCESSED, ERROR) |
+| 3 | `20261001_document_chunks.sql` | Tabla de fragmentos |
+| 4 | `20261002_chunk_embeddings.sql` | `CREATE EXTENSION vector` y columna `embedding vector(768)` |
+| 5 | `20261003_chat_sessions_documents.sql` | Chat persistente: alcance opcional por documento, mensajes ligados a su sesión, idempotencia de reintentos y borrado en cascada |
+| 6 | `20261004_citations_document_retention.sql` | Conserva las citas al eliminar documentos |
+| 7 | `20261027_drop_legacy_users_active.sql` | **Opcional y destructiva:** elimina la columna antigua `active` de usuarios. Ejecutar solo con aprobación del equipo y después de un respaldo, como indica el propio script |
+
+Si `processing_status` conserva una restricción antigua (solo UPLOADED y ERROR),
+"Procesar documento" falla al guardar el estado PROCESSED; el script 2 la corrige.
+
+### 3. Variables de entorno del servicio backend
+| Variable | Obligatoria | Uso |
+|---|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | Sí | Conexión a PostgreSQL |
+| `JWT_SECRET` | Sí | Firma de los tokens |
+| `GEMINI_API_KEY` | Sí | IA: chat, borradores, resúmenes y embeddings |
+| `CORS_ALLOWED_ORIGINS` | Sí | Dominio del frontend (ver sección anterior) |
+| `LEGALAI_STORAGE_PATH` | Sí | Ruta de un **Volume** persistente para los PDF |
+| `LEGALAI_ADMIN_EMAIL` | No | Correo de la cuenta que recibe el rol ADMIN al iniciar |
+
+Los secretos se configuran solo en Railway; nunca se suben al repositorio.
+
+### 4. Primer administrador
+Al iniciar, la aplicación crea los roles `ADMIN` y `USER` si no existen (`RolesBootstrap`).
+Para tener un administrador:
+
+1. Registrar la cuenta desde el frontend o con `POST /api/auth/register` (queda con rol USER).
+2. Definir `LEGALAI_ADMIN_EMAIL` con ese correo y reiniciar el servicio.
+3. Iniciar sesión de nuevo: el token nuevo incluye el rol ADMIN.
+
+La variable no crea cuentas ni contraseñas; si el correo no está registrado, solo se
+registra una advertencia en el log.
+
+### 5. Verificación posterior
+Smoke test con una cuenta de prueba: registro/login → cliente → expediente → subir PDF →
+preparación → chat con fuentes → citas → descarga. Con la cuenta ADMIN: usuarios, roles,
+auditoría y los reportes del frontend.
+
 ## Tecnologías principales
 
 El backend de LegalAI ha sido desarrollado principalmente utilizando:
