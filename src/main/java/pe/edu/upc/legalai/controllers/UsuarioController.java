@@ -17,10 +17,13 @@ import pe.edu.upc.legalai.dtos.request.UsuarioUpdateRequestDTO;
 import pe.edu.upc.legalai.dtos.response.UsuarioResponseDTO;
 import pe.edu.upc.legalai.servicesinterfaces.IUsuarioService;
 import java.util.List;
+import org.springframework.http.HttpStatus;
+import pe.edu.upc.legalai.dtos.request.UsuarioCreateRequestDTO;
+import pe.edu.upc.legalai.dtos.request.UsuarioRoleUpdateRequestDTO;
 
 @RestController
 @RequestMapping("/api/users")
-@Tag(name = "usuario-controller", description = "Perfil autenticado y administracion de usuarios. Registro mediante /api/auth/register.")
+@Tag(name = "usuario-controller", description = "Perfil y administracion de usuarios. Alta administrativa en POST /api/users; registro publico LAWYER en /api/auth/register.")
 @ApiResponses({
     @ApiResponse(responseCode = "400", description = "Entrada invalida", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(responseCode = "401", description = "JWT ausente, invalido o usuario inactivo", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
@@ -32,6 +35,24 @@ public class UsuarioController {
 
     public UsuarioController(IUsuarioService usuarioService) {
         this.usuarioService = usuarioService;
+    }
+
+    @PostMapping
+    @Operation(summary = "Crear usuario administrativamente", description = "Solo ADMIN. Asigna un rol existente y estado ACTIVE. No emite JWT ni modifica la sesion del administrador.")
+    @ApiResponse(responseCode = "201", description = "Usuario creado sin credenciales", content = @Content(schema = @Schema(implementation = UsuarioResponseDTO.class)))
+    @ApiResponse(responseCode = "409", description = "Correo registrado, incluso por un usuario inactivo", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    public ResponseEntity<UsuarioResponseDTO> registrar(@Valid @RequestBody UsuarioCreateRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.registrar(request));
+    }
+
+    @PatchMapping("/{id}/role")
+    @Operation(summary = "Cambiar rol de usuario", description = "Solo ADMIN. Cambia exclusivamente el rol de otro usuario, conservando al menos un administrador activo. Los permisos se actualizan en la siguiente peticion JWT. Asignar el mismo rol a otro usuario no modifica datos.")
+    @ApiResponse(responseCode = "200", description = "Usuario con rol actualizado", content = @Content(schema = @Schema(implementation = UsuarioResponseDTO.class)))
+    @ApiResponse(responseCode = "409", description = "Cambio de rol propio o perdida del ultimo administrador activo", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    public ResponseEntity<UsuarioResponseDTO> cambiarRol(
+            @Parameter(description = "Identificador positivo del usuario") @PathVariable Long id,
+            @Valid @RequestBody UsuarioRoleUpdateRequestDTO request) {
+        return ResponseEntity.ok(usuarioService.cambiarRol(id, request));
     }
 
     @GetMapping("/me")

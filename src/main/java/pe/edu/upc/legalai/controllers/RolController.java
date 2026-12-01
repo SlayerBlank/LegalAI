@@ -21,7 +21,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/roles")
-@Tag(name = "rol-controller", description = "Administracion exclusiva de ROLE_ADMIN. ADMIN y USER son roles fundamentales.")
+@Tag(name = "rol-controller", description = "Administracion exclusiva de ROLE_ADMIN. ADMIN y LAWYER son roles fundamentales.")
 @ApiResponses({
     @ApiResponse(responseCode = "400", description = "Entrada invalida", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(responseCode = "401", description = "JWT ausente, invalido o usuario inactivo", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),

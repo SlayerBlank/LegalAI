@@ -54,7 +54,7 @@ public class AuthServiceImpl implements AuthService {
         if (usuarioRepository.existsByEmail(email)) {
             throw new DuplicateResourceException("El correo ya esta registrado");
         }
-        Rol rol = rolRepository.findByName("USER").orElseGet(() -> crearRolUsuario());
+        Rol rol = rolRepository.findByName("LAWYER").orElseGet(() -> crearRolUsuario());
         Usuario usuario = new Usuario();
         usuario.setRol(rol);
         usuario.setFullName(request.getFullName());
@@ -86,7 +86,7 @@ public class AuthServiceImpl implements AuthService {
 
     private Rol crearRolUsuario() {
         rolRepository.crearRolUsuarioSiNoExiste();
-        return rolRepository.findByName("USER").orElseThrow();
+        return rolRepository.findByName("LAWYER").orElseThrow();
     }
 
     private UsuarioResponseDTO toUsuarioResponse(Usuario usuario) {

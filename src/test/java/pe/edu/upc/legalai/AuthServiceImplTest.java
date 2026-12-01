@@ -58,7 +58,7 @@ class AuthServiceImplTest {
     private Rol rolUsuario() {
         Rol rol = new Rol();
         rol.setRoleId(2L);
-        rol.setName("USER");
+        rol.setName("LAWYER");
         return rol;
     }
 
@@ -83,7 +83,7 @@ class AuthServiceImplTest {
     @Test
     void registrarExitosoNormalizaEmailYDevuelveToken() {
         when(usuarioRepository.existsByEmail("juan@example.com")).thenReturn(false);
-        when(rolRepository.findByName("USER")).thenReturn(Optional.of(rolUsuario()));
+        when(rolRepository.findByName("LAWYER")).thenReturn(Optional.of(rolUsuario()));
         when(passwordEncoder.encode("Secreta123")).thenReturn("hash");
         when(usuarioRepository.save(any())).thenAnswer(inv -> {
             Usuario u = inv.getArgument(0);
@@ -96,6 +96,22 @@ class AuthServiceImplTest {
 
         assertEquals("token-123", response.getAccessToken());
         assertEquals("juan@example.com", response.getUser().getEmail());
+        assertEquals("LAWYER", response.getUser().getRoleName());
+        verify(rolRepository, never()).findByName("USER");
+    }
+
+    @Test
+    void registroSinRolPredeterminadoCreaSoloLawyer() throws Exception {
+        when(rolRepository.findByName("LAWYER")).thenReturn(Optional.empty(), Optional.of(rolUsuario()));
+        when(usuarioRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        var response = service.register(registerRequest("nuevo@example.com", "Secreta123"));
+        assertEquals("LAWYER", response.getUser().getRoleName());
+        verify(rolRepository).crearRolUsuarioSiNoExiste();
+        verify(rolRepository, never()).findByName("USER");
+        String sql = IRolRepository.class.getMethod("crearRolUsuarioSiNoExiste")
+                .getAnnotation(org.springframework.data.jpa.repository.Query.class).value();
+        assertTrue(sql.contains("'LAWYER'"));
+        assertFalse(sql.contains("'USER'"));
     }
 
     @Test

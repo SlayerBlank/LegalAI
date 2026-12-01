@@ -29,7 +29,10 @@ class UsuarioServiceImplTest {
     @BeforeEach
     void setup() {
         usuarioRepository = mock(IUsuarioRepository.class);
-        service = new UsuarioServiceImplement(usuarioRepository);
+        service = new UsuarioServiceImplement(usuarioRepository,
+                mock(pe.edu.upc.legalai.repositories.IRolRepository.class),
+                mock(org.springframework.security.crypto.password.PasswordEncoder.class),
+                mock(pe.edu.upc.legalai.servicesinterfaces.AuditLogService.class));
     }
 
     @AfterEach
@@ -40,7 +43,7 @@ class UsuarioServiceImplTest {
     private Usuario usuarioActivo(String email) {
         Rol rol = new Rol();
         rol.setRoleId(2L);
-        rol.setName("USER");
+        rol.setName("LAWYER");
         Usuario usuario = new Usuario();
         usuario.setUserId(1L);
         usuario.setRol(rol);
@@ -78,7 +81,7 @@ class UsuarioServiceImplTest {
     @Test
     void obtenerUsuarioAutenticadoSinRegistroEnBdLanzaUnauthorized() {
         SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken("fantasma@example.com", "x", List.of(new SimpleGrantedAuthority("ROLE_USER"))));
+                new UsernamePasswordAuthenticationToken("fantasma@example.com", "x", List.of(new SimpleGrantedAuthority("ROLE_LAWYER"))));
         when(usuarioRepository.findByEmail("fantasma@example.com")).thenReturn(Optional.empty());
 
         assertThrows(UnauthorizedException.class, () -> service.obtenerUsuarioAutenticado());
@@ -89,7 +92,7 @@ class UsuarioServiceImplTest {
         Usuario inactivo = usuarioActivo("juan@example.com");
         inactivo.setStatus("INACTIVE");
         SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken("juan@example.com", "x", List.of(new SimpleGrantedAuthority("ROLE_USER"))));
+                new UsernamePasswordAuthenticationToken("juan@example.com", "x", List.of(new SimpleGrantedAuthority("ROLE_LAWYER"))));
         when(usuarioRepository.findByEmail("juan@example.com")).thenReturn(Optional.of(inactivo));
 
         assertThrows(UnauthorizedException.class, () -> service.obtenerUsuarioAutenticado());
@@ -99,7 +102,7 @@ class UsuarioServiceImplTest {
     void obtenerUsuarioAutenticadoActivoDevuelveElUsuario() {
         Usuario usuario = usuarioActivo("juan@example.com");
         SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken("juan@example.com", "x", List.of(new SimpleGrantedAuthority("ROLE_USER"))));
+                new UsernamePasswordAuthenticationToken("juan@example.com", "x", List.of(new SimpleGrantedAuthority("ROLE_LAWYER"))));
         when(usuarioRepository.findByEmail("juan@example.com")).thenReturn(Optional.of(usuario));
 
         assertEquals(usuario, service.obtenerUsuarioAutenticado());
@@ -109,13 +112,13 @@ class UsuarioServiceImplTest {
     void obtenerPerfilAutenticadoMapeaElUsuarioAlDto() {
         Usuario usuario = usuarioActivo("juan@example.com");
         SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken("juan@example.com", "x", List.of(new SimpleGrantedAuthority("ROLE_USER"))));
+                new UsernamePasswordAuthenticationToken("juan@example.com", "x", List.of(new SimpleGrantedAuthority("ROLE_LAWYER"))));
         when(usuarioRepository.findByEmail("juan@example.com")).thenReturn(Optional.of(usuario));
 
         var response = service.obtenerPerfilAutenticado();
 
         assertEquals(1L, response.getUserId());
-        assertEquals("USER", response.getRoleName());
+        assertEquals("LAWYER", response.getRoleName());
         assertEquals("juan@example.com", response.getEmail());
         assertEquals("ACTIVE", response.getStatus());
     }

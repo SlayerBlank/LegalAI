@@ -5,8 +5,13 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-@Schema(description = "Datos para registrar un usuario")
+@Schema(description = "Registro publico con rol LAWYER automatico. No permite seleccionar rol ni estado.")
 public class AuthRegisterRequestDTO {
+
+    @com.fasterxml.jackson.annotation.JsonAnySetter
+    public void rejectUnknown(String name, Object value) {
+        throw new IllegalArgumentException("Solo se permiten fullName, email y password");
+    }
 
     @NotBlank(message = "El nombre completo es obligatorio")
     @Size(max = 150, message = "El nombre completo no debe superar los 150 caracteres")

@@ -109,7 +109,7 @@ class CorsSecurityTest {
             when(context.getBean(JwtTokenUtil.class).getEmailFromToken("test-token")).thenReturn("test@example.com");
             when(context.getBean(UsuarioDetailsService.class).loadUserByUsername("test@example.com"))
                     .thenReturn(org.springframework.security.core.userdetails.User.withUsername("test@example.com")
-                            .password("unused").roles("USER").build());
+                            .password("unused").roles("LAWYER").build());
             mvc.perform(get("/api/documents/1/download").header("Origin", RENDER).header("Authorization", "Bearer test-token"))
                     .andExpect(status().isOk())
                     .andExpect(header().string("Access-Control-Expose-Headers", "Content-Disposition, X-Request-Id"));

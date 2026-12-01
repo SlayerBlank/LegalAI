@@ -13,6 +13,10 @@ public interface IUsuarioRepository extends JpaRepository<Usuario, Long> {
 
     boolean existsByEmail(String email);
 
+    boolean existsByEmailIgnoreCase(String email);
+
+    long countByRolNameAndStatus(String roleName, String status);
+
     boolean existsByEmailIgnoreCaseAndUserIdNot(String email, Long userId);
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

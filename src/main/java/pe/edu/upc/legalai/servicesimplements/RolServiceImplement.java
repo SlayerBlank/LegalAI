@@ -38,7 +38,7 @@ public class RolServiceImplement implements IRolService {
     public RolResponseDTO registrar(RolRequestDTO request) {
         String name = normalizeName(request.name());
         if (isFundamental(name)) {
-            throw new DuplicateResourceException("ADMIN y USER son roles reservados del sistema");
+            throw new DuplicateResourceException("ADMIN y LAWYER son roles reservados del sistema");
         }
         if (rolRepository.existsByNameIgnoreCase(name)) {
             throw new DuplicateResourceException("El nombre del rol ya existe");
@@ -108,7 +108,7 @@ public class RolServiceImplement implements IRolService {
     }
 
     private boolean isFundamental(String name) {
-        return "ADMIN".equalsIgnoreCase(name) || "USER".equalsIgnoreCase(name);
+        return "ADMIN".equalsIgnoreCase(name) || "LAWYER".equalsIgnoreCase(name);
     }
 
     private RolResponseDTO toResponse(Rol rol) {

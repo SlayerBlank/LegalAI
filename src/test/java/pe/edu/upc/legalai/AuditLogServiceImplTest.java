@@ -53,7 +53,7 @@ class AuditLogServiceImplTest {
 
     private void autenticarComoUsuarioRegular() {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
-                "user@example.com", "x", List.of(new SimpleGrantedAuthority("ROLE_USER"))));
+                "user@example.com", "x", List.of(new SimpleGrantedAuthority("ROLE_LAWYER"))));
     }
 
     private AuditLog entry(Long id) {

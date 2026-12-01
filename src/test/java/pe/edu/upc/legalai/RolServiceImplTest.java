@@ -20,6 +20,17 @@ import static org.mockito.Mockito.*;
 
 class RolServiceImplTest {
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"ADMIN", "LAWYER"})
+    void protegeAmbosRolesFundamentales(String name) {
+        when(rolRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(rol(1L, name, null)));
+        assertThrows(DuplicateResourceException.class, () -> service.registrar(new RolRequestDTO(name, null)));
+        assertThrows(DuplicateResourceException.class, () -> service.actualizar(1L, new RolRequestDTO("REVIEWER", null)));
+        assertThrows(DuplicateResourceException.class, () -> service.eliminar(1L));
+        verify(rolRepository, never()).saveAndFlush(any());
+        verify(rolRepository, never()).delete(any(Rol.class));
+    }
+
     private IRolRepository rolRepository;
     private RolServiceImplement service;
 
@@ -41,7 +52,7 @@ class RolServiceImplTest {
     void listarMapeaTodosLosRolesDelRepositorio() {
         when(rolRepository.findAll()).thenReturn(List.of(
                 rol(1L, "ADMIN", "Administrador"),
-                rol(2L, "USER", "Usuario regular")));
+                rol(2L, "LAWYER", "Usuario regular")));
 
         var result = service.listar();
 
@@ -147,7 +158,7 @@ class RolServiceImplTest {
 
     @Test
     void eliminarRolFundamentalLanzaConflicto() {
-        when(rolRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(rol(2L, "USER", null)));
+        when(rolRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(rol(2L, "LAWYER", null)));
 
         assertThrows(DuplicateResourceException.class, () -> service.eliminar(2L));
         verify(rolRepository, never()).delete(any(Rol.class));

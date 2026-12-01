@@ -23,6 +23,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Registro publico", description = "Crea una cuenta ACTIVE con rol LAWYER automatico. No admite roleId, roleName ni status. Devuelve JWT de la cuenta registrada.")
     public ResponseEntity<AuthResponseDTO> register(@Valid @RequestBody AuthRegisterRequestDTO request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
     }

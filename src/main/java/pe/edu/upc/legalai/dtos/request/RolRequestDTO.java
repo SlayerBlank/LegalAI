@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-@Schema(description = "Rol normalizado a mayusculas, sin prefijo ROLE_. ADMIN y USER son nombres reservados.")
+@Schema(description = "Rol normalizado a mayusculas, sin prefijo ROLE_. ADMIN y LAWYER son nombres reservados.")
 public record RolRequestDTO(
         @NotBlank @Size(max = 50) @Pattern(regexp = "[A-Za-z][A-Za-z0-9_]*")
         @Schema(example = "REVIEWER") String name,
